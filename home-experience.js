@@ -28,6 +28,49 @@
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const hero = home.querySelector('.hero');
   const scene = home.querySelector('.hero-visual');
+
+  // Entrada das cartas: elas chegam juntas ao centro e, em seguida, abrem o leque.
+  const cardFan = home.querySelector('.card-fan');
+  const heroCards = cardFan ? [...cardFan.querySelectorAll('.hero-card')] : [];
+  if (heroCards.length && !noMotion()) {
+    const fanCenterX = cardFan.clientWidth / 2;
+    const fanCenterY = cardFan.clientHeight / 2;
+    const dropAnimations = heroCards.map((card, index) => {
+      const dx = fanCenterX - (card.offsetLeft + card.offsetWidth / 2);
+      const dy = fanCenterY - (card.offsetTop + card.offsetHeight / 2);
+      const stacked = `translate(${dx}px, ${dy}px) rotate(0deg)`;
+      const above = `translate(${dx}px, ${dy - 520}px) rotate(0deg)`;
+      const landing = card.animate(
+        [{ transform: above }, { transform: stacked }],
+        {
+          duration: 750,
+          delay: index * 110,
+          easing: 'cubic-bezier(.2, 1.25, .4, 1)',
+          fill: 'both'
+        }
+      );
+      return { card, dx, dy, landing };
+    });
+
+    Promise.all(dropAnimations.map(({ landing }) => landing.finished.catch(() => null))).then(() => {
+      if (noMotion()) return;
+      dropAnimations.forEach(({ card, dx, dy }, index) => {
+        const finalTransform = getComputedStyle(card).transform;
+        card.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px) rotate(0deg)` },
+            { transform: finalTransform }
+          ],
+          {
+            duration: 800,
+            delay: index * 90,
+            easing: 'cubic-bezier(.2, 1.25, .4, 1)',
+            fill: 'both'
+          }
+        );
+      });
+    });
+  }
   hero.addEventListener('pointermove', event => {
     if (noMotion() || !finePointer.matches) return;
     const rect = hero.getBoundingClientRect();
